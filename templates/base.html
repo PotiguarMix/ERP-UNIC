@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}UnicCar · Gestão Financeira{% endblock %}</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') }}">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="UnicCar" class="logo-img">
+    <div>
+      <div class="brand-name">UNICCAR</div>
+      <div class="brand-sub">Gestão Financeira</div>
+    </div>
+  </a>
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('titulos') }}">Lançamentos</a>
+    {% if current_user.pode('receita') %}<a href="{{ url_for('receitas') }}">Receitas</a>{% endif %}
+    <a href="{{ url_for('lucratividade') }}">Lucratividade</a>
+    {% if current_user.pode('criar') %}<a href="{{ url_for('titulo_novo') }}">+ Nova Despesa</a>{% endif %}
+    {% if current_user.pode('importar') %}<a href="{{ url_for('importar') }}">Importar</a>{% endif %}
+    {% if current_user.pode('all') %}
+      <a href="{{ url_for('admin_usuarios') }}">Usuários</a>
+      <a href="{{ url_for('auditoria') }}">Auditoria</a>
+      <a href="{{ url_for('admin_backup') }}">Backup</a>
+    {% endif %}
+  </nav>
+  <div class="user-box">
+    <span>{{ current_user.nome or current_user.username }} <small>({{ current_user.perfil }})</small></span>
+    <a class="btn-link" href="{{ url_for('logout') }}">Sair</a>
+  </div>
+</header>
+{% endif %}
+<main class="container">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">UnicCar · {{ now.year }} · Sistema de Gestão Financeira</footer>
+</body></html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Importar Planilha Excel</h1>
+<div class="card">
+  <p>O sistema localiza o cabeçalho automaticamente. Colunas reconhecidas:
+    <code>FORNECEDOR, NF, PARCELA, SERVIÇOS EXECUTADOS, VALOR PARCELA, VENCIMENTO, PLACA, DATA, TIPO, COND PGTO, VL DA COMPRA</code>.
+  </p>
+  <p class="muted">Importação inteligente: registros já existentes NÃO perdem baixas, observações ou histórico.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="arquivo" accept=".xlsx,.xlsm" required>
+    <button class="btn primary">Importar</button>
+  </form>
+</div>
+{% endblock %}

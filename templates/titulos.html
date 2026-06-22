@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row-between">
+  <h1>Lançamentos</h1>
+  <div class="actions">
+    {% if current_user.pode('criar') %}<a class="btn primary" href="{{ url_for('titulo_novo') }}">+ Nova Despesa</a>{% endif %}
+    {% if current_user.pode('exportar') %}
+      <a class="btn" href="{{ url_for('exportar') }}?{{ base_qs }}">⬇ Excel (filtrado)</a>
+      <a class="btn primary" href="{{ url_for('exportar_pdf') }}?{{ base_qs }}">📄 PDF (filtrado)</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <input name="busca" placeholder="Buscar (descrição, NF, fornecedor)" value="{{ args.get('busca','') }}" style="min-width:240px">
+  <select name="fornecedor">
+    <option value="">Fornecedor (todos)</option>
+    {% for f in fornecedores %}<option value="{{ f }}" {% if args.get('fornecedor')==f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+  </select>
+  <select name="placa">
+    <option value="">Placa (todas)</option>
+    {% for p in placas %}<option value="{{ p }}" {% if args.get('placa')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <select name="categoria">
+    <option value="">Categoria (todas)</option>
+    {% for c in categorias %}<option value="{{ c }}" {% if args.get('categoria')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  <select name="forma_pgto">
+    <option value="">Meio Pgto (todos)</option>
+    {% for m in ['Boleto','PIX','Cartão de Crédito','Cartão de Débito','Transferência','Dinheiro','Cheque','Débito Automático','A definir'] %}
+      <option value="{{ m }}" {% if args.get('forma_pgto')==m %}selected{% endif %}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <select name="status">
+    <option value="">Status (todos)</option>
+    <option value="aberto" {% if args.get('status')=='aberto' %}selected{% endif %}>Em aberto</option>
+    <option value="vencido" {% if args.get('status')=='vencido' %}selected{% endif %}>Vencido</option>
+    <option value="pago" {% if args.get('status')=='pago' %}selected{% endif %}>Pago</option>
+  </select>
+  <select name="mes">
+    <option value="">Mês</option>
+    {% for n, nome in [(1,'Jan'),(2,'Fev'),(3,'Mar'),(4,'Abr'),(5,'Mai'),(6,'Jun'),(7,'Jul'),(8,'Ago'),(9,'Set'),(10,'Out'),(11,'Nov'),(12,'Dez')] %}
+      <option value="{{ '%02d'|format(n) }}" {% if args.get('mes')==('%02d'|format(n)) %}selected{% endif %}>{{ nome }}</option>
+    {% endfor %}
+  </select>
+  <input name="ano" placeholder="Ano" value="{{ args.get('ano','') }}" style="width:90px">
+  <input name="dia" type="number" min="1" max="31" placeholder="Dia" value="{{ args.get('dia','') }}" style="width:80px" title="Filtrar pelo dia do vencimento (1-31)">
+  <input name="data" type="date" value="{{ args.get('data','') }}" title="Vencimento exato">
+  <input name="de" type="date" value="{{ args.get('de','') }}" title="Vencimento de">
+  <input name="ate" type="date" value="{{ args.get('ate','') }}" title="Vencimento até">
+  <button class="btn primary">Filtrar</button>
+  <a class="btn-link" href="{{ url_for('titulos') }}">Limpar</a>
+  <span class="total-badge">Total filtrado: <b>{{ total|brl }}</b> · {{ pagination.total }} reg.</span>
+</form>
+
+{% if current_user.pode('baixar') %}
+<div class="lote-bar">
+  <button class="btn" onclick="loteAcao(true)">✓ Dar baixa nos selecionados</button>
+  <button class="btn" onclick="loteAcao(false)">↺ Reabrir selecionados</button>
+</div>
+{% endif %}
+
+<div class="table-wrap">
+<table class="data">
+<thead><tr>
+  <th><input type="checkbox" onclick="document.querySelectorAll('.chk').forEach(c=>c.checked=this.checked)"></th>
+  <th>Vencimento</th><th>Fornecedor</th><th>Placa</th><th>Categoria</th><th>NF</th><th>Parc.</th>
+  <th>Meio Pgto</th>
+  <th>Descrição</th><th class="r">Valor</th><th>Status</th><th>Ações</th>
+</tr></thead>
+<tbody>
+{% for t in pagination.items %}
+<tr class="status-{{ t.status }}">
+  <td><input type="checkbox" class="chk" value="{{ t.id }}"></td>
+  <td>{{ t.vencimento|br_date }}</td>
+  <td>{{ t.fornecedor }}</td>
+  <td>{{ t.placa or '-' }}</td>
+  <td>{{ t.categoria or '-' }}</td>
+  <td>{{ t.documento or '-' }}</td>
+  <td>{{ t.parcela or '-' }}</td>
+  <td><span class="pill">{{ t.forma_pgto or '—' }}</span></td>
+  <td>{{ t.descricao or '-' }}</td>
+  <td class="r">{{ t.valor|brl }}</td>
+  <td><span class="badge {{ t.status }}">{{ t.status }}</span></td>
+  <td class="actions">
+    {% if current_user.pode('baixar') %}
+      <button class="btn-mini" onclick="baixa({{ t.id }})">{{ 'Reabrir' if t.pago else 'Baixar' }}</button>
+    {% endif %}
+    {% if current_user.pode('editar') %}<a class="btn-mini" href="{{ url_for('titulo_editar', tid=t.id) }}">Editar</a>{% endif %}
+    {% if current_user.pode('excluir') %}
+      <form method="post" action="{{ url_for('titulo_excluir', tid=t.id) }}" style="display:inline" onsubmit="return confirm('Excluir?')">
+        <button class="btn-mini danger">×</button>
+      </form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="12" class="empty">Nenhum lançamento encontrado.</td></tr>
+{% endfor %}
+</tbody></table>
+</div>
+
+<div class="pagination">
+  {% if pagination.has_prev %}
+    <a href="?{{ base_qs }}{% if base_qs %}&{% endif %}page=1">« Primeira</a>
+    <a href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ pagination.prev_num }}">‹ Anterior</a>
+  {% endif %}
+  <span>Página <b>{{ pagination.page }}</b> de {{ pagination.pages or 1 }}</span>
+  {% if pagination.has_next %}
+    <a href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ pagination.next_num }}">Próxima ›</a>
+    <a href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ pagination.pages }}">Última »</a>
+  {% endif %}
+  <form method="get" style="display:inline-flex;gap:.35rem;align-items:center;margin-left:1rem">
+    {% for k,v in args.items() if k != 'page' and v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    Ir para <input type="number" name="page" min="1" max="{{ pagination.pages or 1 }}" value="{{ pagination.page }}" style="width:70px">
+    <button class="btn-mini">Ir</button>
+  </form>
+</div>
+
+<script>
+async function baixa(id){
+  const r = await fetch('/titulos/'+id+'/baixa',{method:'POST'});
+  if((await r.json()).ok) location.reload();
+}
+async function loteAcao(pagar){
+  const ids = [...document.querySelectorAll('.chk:checked')].map(c=>+c.value);
+  if(!ids.length) return alert('Selecione ao menos um.');
+  if(!confirm((pagar?'Dar baixa em ':'Reabrir ')+ids.length+' título(s)?')) return;
+  const r = await fetch('/titulos/baixa-lote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,pagar})});
+  if((await r.json()).ok) location.reload();
+}
+</script>
+{% endblock %}

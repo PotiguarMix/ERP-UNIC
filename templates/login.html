@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login-wrap">
+  <form method="post" class="login-card">
+    <img class="logo-big" src="{{ url_for('static', filename='img/logo.png') }}" alt="UnicCar">
+    <h1>UnicCar</h1>
+    <p class="muted">Sistema de Gestão Financeira</p>
+    <label>Usuário <input name="username" autofocus required></label>
+    <label>Senha <input name="password" type="password" required></label>
+    <button type="submit" class="btn primary">Entrar</button>
+  </form>
+</div>
+{% endblock %}

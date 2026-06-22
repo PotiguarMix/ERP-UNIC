@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Gestão de Usuários</h1>
+<div class="card">
+  <h3>Novo usuário</h3>
+  <form method="post" class="form-grid">
+    <label>Usuário*<input name="username" required></label>
+    <label>Nome<input name="nome"></label>
+    <label>E-mail<input name="email" type="email"></label>
+    <label>Senha*<input name="senha" type="password" required></label>
+    <label>Perfil
+      <select name="perfil">{% for p in perfis %}<option value="{{p}}">{{p}}</option>{% endfor %}</select>
+    </label>
+    <div class="full"><button class="btn primary">Criar</button></div>
+  </form>
+</div>
+
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Status</th><th>Último login</th><th>Ações</th></tr></thead>
+<tbody>
+{% for u in users %}
+<tr>
+  <td>{{ u.username }}</td><td>{{ u.nome }}</td>
+  <td>
+    <form method="post" action="{{ url_for('admin_usuario_acao', uid=u.id, acao='perfil') }}" style="display:inline">
+      <select name="perfil" onchange="this.form.submit()">
+        {% for p in perfis %}<option {% if u.perfil==p %}selected{% endif %}>{{p}}</option>{% endfor %}
+      </select>
+    </form>
+  </td>
+  <td>
+    {% if not u.ativo %}<span class="badge danger">inativo</span>{% endif %}
+    {% if u.bloqueado %}<span class="badge danger">bloqueado</span>{% endif %}
+    {% if u.ativo and not u.bloqueado %}<span class="badge ok">ativo</span>{% endif %}
+  </td>
+  <td>{{ u.ultimo_login.strftime('%d/%m/%Y %H:%M') if u.ultimo_login else '-' }}</td>
+  <td class="actions">
+    {% for acao, label in [('ativar','Ativar'),('desativar','Desativar'),('bloquear','Bloquear'),('desbloquear','Desbloquear')] %}
+      <form method="post" action="{{ url_for('admin_usuario_acao', uid=u.id, acao=acao) }}" style="display:inline">
+        <button class="btn-mini">{{ label }}</button>
+      </form>
+    {% endfor %}
+    <form method="post" action="{{ url_for('admin_usuario_acao', uid=u.id, acao='reset') }}" style="display:inline">
+      <input name="senha" placeholder="nova senha" style="width:120px">
+      <button class="btn-mini">Reset</button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

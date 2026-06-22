@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row-between">
+  <div>
+    <h1>Receitas por Veículo</h1>
+    <p class="muted" style="margin:-.5rem 0 0">Cadastre a receita mensal de cada placa para apurar o lucro/prejuízo</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Cadastrar / Atualizar receita do mês</h3>
+  <form method="post" class="form-grid">
+    <label>Placa
+      <input name="placa" list="placas-list" required style="text-transform:uppercase" value="{{ args.get('placa','') }}">
+      <datalist id="placas-list">{% for p in placas %}<option value="{{ p }}">{% endfor %}</datalist>
+    </label>
+    <label>Ano
+      <select name="ano" required>
+        {% for a in anos %}<option value="{{ a }}" {% if args.get('ano')==a|string %}selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Mês
+      <select name="mes" required>
+        {% for i in range(1,13) %}<option value="{{ i }}" {% if args.get('mes')==i|string %}selected{% endif %}>{{ '%02d'|format(i) }} — {{ meses_pt[i] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Valor (R$)
+      <input name="valor" required placeholder="0,00">
+    </label>
+    <label class="full">Descrição / observações
+      <input name="descricao" placeholder="Ex.: Locação cliente XYZ, contrato 123">
+    </label>
+    <label class="full">
+      <button class="btn primary" type="submit">Salvar Receita</button>
+      <span class="muted" style="margin-left:.5rem;font-size:.85rem">
+        Se já existir receita para a mesma placa/mês/ano, ela será atualizada.
+      </span>
+    </label>
+  </form>
+</div>
+
+<form class="filters" method="get">
+  <select name="ano">
+    <option value="">Ano (todos)</option>
+    {% for a in anos %}<option value="{{ a }}" {% if args.get('ano')==a|string %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select>
+  <select name="mes">
+    <option value="">Mês (todos)</option>
+    {% for i in range(1,13) %}<option value="{{ i }}" {% if args.get('mes')==i|string %}selected{% endif %}>{{ meses_pt[i] }}</option>{% endfor %}
+  </select>
+  <select name="placa">
+    <option value="">Placa (todas)</option>
+    {% for p in placas %}<option value="{{ p }}" {% if args.get('placa')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <button class="btn primary">Filtrar</button>
+  <a class="btn-link" href="{{ url_for('receitas') }}">Limpar</a>
+  <span class="total-badge">Total filtrado: <b>{{ total|brl }}</b> · {{ lista|length }} reg.</span>
+</form>
+
+<div class="table-wrap">
+<table class="data">
+<thead><tr>
+  <th>Placa</th><th>Ano</th><th>Mês</th><th class="r">Valor</th>
+  <th>Descrição</th><th>Cadastrado por</th><th>Atualizado em</th><th>Ações</th>
+</tr></thead>
+<tbody>
+{% for r in lista %}
+<tr>
+  <td><b>{{ r.placa }}</b></td>
+  <td>{{ r.ano }}</td>
+  <td>{{ '%02d'|format(r.mes) }} — {{ meses_pt[r.mes] }}</td>
+  <td class="r">{{ r.valor|brl }}</td>
+  <td>{{ r.descricao or '-' }}</td>
+  <td>{{ r.criado_por_nome or '-' }}</td>
+  <td>{{ r.atualizado_em.strftime('%d/%m/%Y %H:%M') if r.atualizado_em else '-' }}</td>
+  <td class="actions">
+    <form method="post" action="{{ url_for('receita_excluir', rid=r.id) }}" style="display:inline" onsubmit="return confirm('Excluir essa receita?')">
+      <button class="btn-mini danger">× Excluir</button>
+    </form>
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="empty">Nenhuma receita cadastrada para os filtros aplicados.</td></tr>
+{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

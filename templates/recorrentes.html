@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Despesas Recorrentes</h1>
+<div class="card">
+  <h3>Nova recorrente</h3>
+  <p class="muted">Selecione fornecedor, categoria e placa já existentes para manter o padrão.</p>
+  <form method="post" class="form-grid">
+    <label>Descrição*<input name="descricao" required></label>
+    <label>Fornecedor<input name="fornecedor" list="dl_fornecedores"></label>
+    <label>Categoria<input name="categoria" list="dl_categorias"></label>
+    <label>Placa<input name="placa" list="dl_placas" style="text-transform:uppercase"></label>
+    <label>Valor<input name="valor" type="number" step="0.01"></label>
+    <label>Periodicidade
+      <select name="periodicidade">
+        <option>mensal</option><option>bimestral</option><option>trimestral</option>
+        <option>semestral</option><option>anual</option>
+      </select>
+    </label>
+    <label>Próximo vencimento<input type="date" name="proximo_vencimento"></label>
+    <div class="full"><button class="btn primary">Cadastrar</button></div>
+  </form>
+</div>
+
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>Descrição</th><th>Fornecedor</th><th>Periodicidade</th><th>Próx. venc.</th><th class="r">Valor</th><th>Ações</th></tr></thead>
+<tbody>
+{% for r in lista %}
+<tr>
+  <td>{{ r.descricao }}</td><td>{{ r.fornecedor }}</td>
+  <td>{{ r.periodicidade }}</td><td>{{ r.proximo_vencimento|br_date }}</td>
+  <td class="r">{{ r.valor|brl }}</td>
+  <td>
+    <form method="post" action="{{ url_for('recorrente_gerar', rid=r.id) }}" style="display:inline">
+      <input type="number" name="n" value="1" min="1" max="36" style="width:60px">
+      <button class="btn-mini">Gerar lançamentos</button>
+    </form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Nenhuma despesa recorrente.</td></tr>{% endfor %}
+</tbody></table></div>
+
+<datalist id="dl_fornecedores">{% for f in fornecedores_l %}<option value="{{ f }}">{% endfor %}</datalist>
+<datalist id="dl_placas">{% for p in placas_l %}<option value="{{ p }}">{% endfor %}</datalist>
+<datalist id="dl_categorias">{% for c in categorias_l %}<option value="{{ c }}">{% endfor %}</datalist>
+{% endblock %}

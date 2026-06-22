@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ 'Editar' if titulo else 'Nova' }} Despesa</h1>
+<p class="muted">Cadastre aqui qualquer despesa — única, parcelada ou recorrente. Os campos sugerem valores já cadastrados; clique para selecionar e evitar erros de digitação.</p>
+
+<form method="post" class="form-grid">
+  <label>Fornecedor*
+    <input name="fornecedor" list="dl_fornecedores" required value="{{ titulo.fornecedor or '' if titulo else '' }}">
+  </label>
+  <label>Categoria
+    <input name="categoria" list="dl_categorias" value="{{ titulo.categoria or '' if titulo else '' }}"
+           placeholder="Combustível, Mecânica, Pneus…">
+  </label>
+  <label>Placa (centro de custo)
+    <input name="placa" list="dl_placas" value="{{ titulo.placa or '' if titulo else '' }}" style="text-transform:uppercase">
+  </label>
+  <label>NF / Documento<input name="documento" value="{{ titulo.documento or '' if titulo else '' }}"></label>
+  <label class="full">Descrição<input name="descricao" value="{{ titulo.descricao or '' if titulo else '' }}"></label>
+
+  <label>Valor*
+    <input name="valor" type="number" step="0.01" required value="{{ titulo.valor or '' if titulo else '' }}">
+  </label>
+  <label>Emissão<input name="emissao" type="date" value="{{ titulo.emissao.isoformat() if titulo and titulo.emissao else '' }}"></label>
+  <label>1º Vencimento*<input name="vencimento" type="date" required value="{{ titulo.vencimento.isoformat() if titulo and titulo.vencimento else '' }}"></label>
+
+  <label>Meio de pagamento
+    <select name="forma_pgto">
+      <option value="">— selecionar —</option>
+      {% for m in meios_pgto %}
+        <option value="{{ m }}" {% if titulo and titulo.forma_pgto==m %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  {% if not titulo %}
+  <fieldset class="full" style="border:1px solid var(--line);border-radius:8px;padding:.75rem 1rem;margin-top:.5rem">
+    <legend style="padding:0 .4rem;font-weight:600;color:#444">Parcelamento / Recorrência</legend>
+    <div class="form-grid" style="margin-top:.3rem">
+      <label>Nº de lançamentos / parcelas
+        <input name="n_parcelas" type="number" min="1" max="120" value="1">
+      </label>
+      <label>Periodicidade entre vencimentos
+        <select name="periodicidade">
+          {% for p in periodicidades if p != 'nenhuma' %}
+            <option value="{{ p }}">{{ p|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Como tratar o valor?
+        <select name="modo_valor">
+          <option value="parcelado">Dividir entre as parcelas (cartão, financiado)</option>
+          <option value="repetido">Repetir o valor cheio em cada vencimento (recorrente)</option>
+        </select>
+      </label>
+      <label class="inline" style="display:flex;align-items:center;gap:.5rem;margin-top:1.4rem">
+        <input type="checkbox" name="recorrente"> Marcar como despesa recorrente
+      </label>
+    </div>
+    <p class="muted" style="margin:.5rem 0 0;font-size:.78rem">
+      Ex.: Magnum 10x no cartão → 10 parcelas, mensal, <i>dividir entre as parcelas</i>.<br>
+      Aluguel mensal → 12 parcelas, mensal, <i>repetir o valor cheio</i> e marcar como recorrente.
+    </p>
+  </fieldset>
+  {% else %}
+  <label>Parcela<input name="parcela" value="{{ titulo.parcela or '' }}" placeholder="ex.: 3/10"></label>
+  {% endif %}
+
+  <label class="full">Observações<textarea name="observacoes" rows="3">{{ titulo.observacoes or '' if titulo else '' }}</textarea></label>
+  <div class="full">
+    <button class="btn primary">Salvar</button>
+    <a class="btn" href="{{ url_for('titulos') }}">Cancelar</a>
+  </div>
+</form>
+
+<datalist id="dl_fornecedores">{% for f in fornecedores_l %}<option value="{{ f }}">{% endfor %}</datalist>
+<datalist id="dl_placas">{% for p in placas_l %}<option value="{{ p }}">{% endfor %}</datalist>
+<datalist id="dl_categorias">{% for c in categorias_l %}<option value="{{ c }}">{% endfor %}</datalist>
+{% endblock %}

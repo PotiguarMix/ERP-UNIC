@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Backup do Sistema</h1>
+<form method="post"><button class="btn primary">Criar backup agora</button></form>
+<div class="table-wrap" style="margin-top:1rem">
+<table class="data">
+<thead><tr><th>Arquivo</th><th>Tamanho</th><th>Criado em</th><th>Usuário</th><th>Ações</th></tr></thead>
+<tbody>
+{% for b in backups %}
+<tr>
+  <td>{{ b.arquivo }}</td>
+  <td>{{ (b.tamanho/1024)|round(1) }} KB</td>
+  <td>{{ b.criado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+  <td>{{ b.usuario_nome }}</td>
+  <td>
+    <a class="btn-mini" href="{{ url_for('backup_download', nome=b.arquivo) }}">Download</a>
+    {% if current_user.pode('all') %}
+    <form method="post" action="{{ url_for('backup_restaurar', nome=b.arquivo) }}" style="display:inline"
+          onsubmit="return confirm('Restaurar este backup? O banco atual será substituído.')">
+      <button class="btn-mini danger">Restaurar</button>
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="5" class="empty">Nenhum backup criado.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

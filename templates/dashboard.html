@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row-between">
+  <div>
+    <h1>Dashboard Executivo</h1>
+    <p class="muted" style="margin:-.5rem 0 0">Visão consolidada · UnicCar Locadora de Veículos</p>
+  </div>
+</div>
+
+<form class="filters" method="get" id="dashFilters">
+  <select name="ano">
+    <option value="">Ano (todos)</option>
+    {% for a in anos %}<option value="{{ a }}" {% if args.get('ano')==a|string %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select>
+  <select name="mes">
+    <option value="">Mês (todos)</option>
+    {% for n, nome in [(1,'Jan'),(2,'Fev'),(3,'Mar'),(4,'Abr'),(5,'Mai'),(6,'Jun'),(7,'Jul'),(8,'Ago'),(9,'Set'),(10,'Out'),(11,'Nov'),(12,'Dez')] %}
+      <option value="{{ '%02d'|format(n) }}" {% if args.get('mes')==('%02d'|format(n)) %}selected{% endif %}>{{ nome }}</option>
+    {% endfor %}
+  </select>
+  <label class="inline">De <input type="date" name="de" value="{{ args.get('de','') }}"></label>
+  <label class="inline">Até <input type="date" name="ate" value="{{ args.get('ate','') }}"></label>
+  <select name="fornecedor">
+    <option value="">Fornecedor (todos)</option>
+    {% for f in fornecedores %}<option value="{{ f }}" {% if args.get('fornecedor')==f %}selected{% endif %}>{{ f }}</option>{% endfor %}
+  </select>
+  <select name="placa">
+    <option value="">Placa (todas)</option>
+    {% for p in placas %}<option value="{{ p }}" {% if args.get('placa')==p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <select name="categoria">
+    <option value="">Categoria (todas)</option>
+    {% for c in categorias %}<option value="{{ c }}" {% if args.get('categoria')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  <button class="btn primary">Aplicar</button>
+  <a class="btn" href="{{ url_for('dashboard') }}">Limpar</a>
+</form>
+
+<div class="kpis">
+  <div class="kpi"><div class="kpi-l">Despesa no período</div><div class="kpi-v">{{ total_periodo|brl }}</div><div class="kpi-s">{{ qtd }} título(s)</div></div>
+  <div class="kpi ok"><div class="kpi-l">Receita no período</div><div class="kpi-v">{{ total_receita|brl }}</div></div>
+  <div class="kpi {% if lucro_total >= 0 %}ok{% else %}danger{% endif %}">
+    <div class="kpi-l">Resultado (Lucro/Prejuízo)</div>
+    <div class="kpi-v">{{ lucro_total|brl }}</div>
+    <div class="kpi-s">Receita − Despesa</div>
+  </div>
+  <div class="kpi warn"><div class="kpi-l">Em aberto</div><div class="kpi-v">{{ total_aberto|brl }}</div></div>
+  <div class="kpi danger"><div class="kpi-l">Vencido</div><div class="kpi-v">{{ total_vencido|brl }}</div></div>
+  <div class="kpi info"><div class="kpi-l">Vence em 7 dias</div><div class="kpi-v">{{ venc_7 }}</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card"><h3>Top Fornecedores</h3><canvas id="cForn"></canvas></div>
+  <div class="card"><h3>Por Categoria</h3><canvas id="cCat"></canvas></div>
+  <div class="card"><h3>Despesas por Veículo (Placa)</h3><canvas id="cPlaca"></canvas></div>
+  <div class="card">
+    <h3>Lucratividade por Veículo</h3>
+    <p class="muted" style="font-size:.85rem;margin:-.4rem 0 .6rem">Receita × Despesa no período filtrado</p>
+    <canvas id="cLucro"></canvas>
+  </div>
+</div>
+
+<script>
+const PALETTE = ['#d4af37','#2563eb','#16a34a','#dc2626','#9333ea','#ea580c','#0891b2','#db2777','#65a30d','#7c3aed','#0d9488','#facc15'];
+const colors = n => Array.from({length:n}, (_,i)=>PALETTE[i%PALETTE.length]);
+const opts = {responsive:true, plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>'R$ '+v.toLocaleString('pt-BR')}}}};
+const optsPie = {responsive:true, plugins:{legend:{position:'right',labels:{boxWidth:14,font:{size:11}}}}};
+
+const lblForn={{ por_fornecedor|map(attribute=0)|list|tojson }};
+const datForn={{ por_fornecedor|map(attribute=1)|list|tojson }};
+new Chart(document.getElementById('cForn'),{type:'bar',data:{labels:lblForn,datasets:[{data:datForn,backgroundColor:colors(lblForn.length),borderRadius:6}]},options:opts});
+
+const lblCat={{ por_categoria|map(attribute=0)|list|tojson }};
+new Chart(document.getElementById('cCat'),{type:'doughnut',data:{labels:lblCat,datasets:[{data:{{ por_categoria|map(attribute=1)|list|tojson }},backgroundColor:colors(lblCat.length),borderWidth:2,borderColor:'#fff'}]},options:optsPie});
+
+const lblPlaca={{ por_placa|map(attribute=0)|list|tojson }};
+new Chart(document.getElementById('cPlaca'),{type:'bar',data:{labels:lblPlaca,datasets:[{data:{{ por_placa|map(attribute=1)|list|tojson }},backgroundColor:colors(lblPlaca.length),borderRadius:6}]},options:opts});
+
+const lblL={{ lucro_labels|tojson }};
+const datR={{ lucro_receita|tojson }};
+const datD={{ lucro_despesa|tojson }};
+const datRes={{ lucro_resultado|tojson }};
+new Chart(document.getElementById('cLucro'),{
+  type:'bar',
+  data:{labels:lblL,datasets:[
+    {label:'Receita',data:datR,backgroundColor:'#16a34a',borderRadius:4},
+    {label:'Despesa',data:datD,backgroundColor:'#dc2626',borderRadius:4},
+    {label:'Resultado',data:datRes,backgroundColor:datRes.map(v=>v>=0?'#0a7a3b':'#7a1f1f'),borderRadius:4,type:'line',borderColor:'#d4af37',pointBackgroundColor:'#d4af37',pointRadius:4,fill:false,tension:.2}
+  ]},
+  options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'R$ '+v.toLocaleString('pt-BR')}}}}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Auditoria</h1>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th><th>IP</th><th>Detalhe</th></tr></thead>
+<tbody>
+{% for h in pagination.items %}
+<tr>
+  <td>{{ h.quando.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+  <td>{{ h.usuario_nome }}</td><td><span class="badge">{{ h.acao }}</span></td>
+  <td>{{ h.entidade or '-' }}</td><td>{{ h.entidade_id or '-' }}</td>
+  <td>{{ h.ip or '-' }}</td><td>{{ h.detalhe or '' }}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+<div class="pagination">
+  {% if pagination.has_prev %}<a href="?page={{ pagination.prev_num }}">«</a>{% endif %}
+  <span>Página {{ pagination.page }} de {{ pagination.pages }}</span>
+  {% if pagination.has_next %}<a href="?page={{ pagination.next_num }}">»</a>{% endif %}
+</div>
+{% endblock %}
